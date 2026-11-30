@@ -32,16 +32,85 @@ image**. Section 5 compares the three options. The main difference is who owns
 the binary's lifecycle: who patches it, who versions it, and what has to be
 redeployed across the cloud when one of its dependencies changes.
 
+**This is a cross-language problem, not only a Node.js problem.** The supplied
+Hello World comparison shows higher request p50 with OTel in every measured
+language: Python, Node.js, Java, Go and C#. The increases range from 234 ms
+(14.3%) for C# to 5,734 ms (436.7%) for Node.js (Section 2.1). This motivates
+a shared Rust telemetry engine with opt-in language wrappers, rather than
+repeating the full SDK and exporter dependency stack in each runtime.
+
 ## 2. Problem
 
-- Today's Node.js OTel setup loads the JavaScript SDK, exporters and
-  auto-instrumentations on the startup path, before the first invocation. That
-  adds to cold start whether or not the customer needs every instrumentation.
+- **OTel dependencies affect all five measured languages.** SDKs, exporters
+  and instrumentation introduce dependency loading and initialization work.
+  The cost varies by runtime and configuration; it is not unique to JavaScript.
+  Today's Node.js benchmark setup loads the JavaScript SDK, exporters and
+  selected instrumentations before the first invocation.
 - Customers can't easily pick which instrumentations run. Each language does
   setup differently, and some paths only work on Azure.
 - Every telemetry dependency the platform ships becomes something the platform
   has to keep patching. If the OTel SDK or an exporter has a security fix or a
   breaking change, that change has to roll out to every stamp.
+
+### 2.1 Cross-language evidence
+
+The following aggregate Hello World results were supplied on November 30,
+2026 for `Cs_uri_stem = /api/hello`. Times are in milliseconds. This is a
+separate dataset from the three-variant Rust prototype benchmark in Section 7;
+the counts and timing values must not be pooled across the two experiments.
+
+**Raw aggregate results**
+
+| `S_sitename` | `Cs_uri_stem` | `count_` | `percentile_Time_taken_50` | `percentile_UrlRewriteTime_50` | `percentile_ArrTime_50` |
+|---|---|---:|---:|---:|---:|
+| `csi5o7zeb-HelloOnly-ColdStartInvestPythonWithoutOTEL` | `/api/hello` | 135 | 1,469 | 1,093 | 375 |
+| `csi5o7zeb-HelloOnly-ColdStartInvestPythonWithOTEL` | `/api/hello` | 134 | 2,969 | 1,765 | 1,188 |
+| `csi5o7zeb-HelloOnly-ColdStartInvestNodeWithoutOTEL` | `/api/hello` | 135 | 1,313 | 1,063 | 250 |
+| `csi5o7zeb-HelloOnly-ColdStartInvestNodeWithOTEL` | `/api/hello` | 137 | 7,047 | 6,125 | 937 |
+| `csi5o7zeb-HelloOnly-ColdStartInvestJavaWithoutOTEL` | `/api/hello` | 136 | 1,328 | 1,015 | 313 |
+| `csi5o7zeb-HelloOnly-ColdStartInvestJavaWithOTEL` | `/api/hello` | 136 | 2,149 | 1,235 | 922 |
+| `csi5o7zeb-HelloOnly-ColdStartInvestGoWithoutOTEL` | `/api/hello` | 135 | 1,383 | 1,203 | 172 |
+| `csi5o7zeb-HelloOnly-ColdStartInvestGoWithEmbeddedOTEL` | `/api/hello` | 135 | 1,688 | 1,375 | 312 |
+| `csi5o7zeb-HelloOnly-ColdStartInvestCSharpWithoutOTEL` | `/api/hello` | 134 | 1,641 | 1,094 | 547 |
+| `csi5o7zeb-HelloOnly-ColdStartInvestCSharpWithOTEL` | `/api/hello` | 135 | 1,875 | 1,125 | 758 |
+
+**Request latency with and without OTel**
+
+![Grouped bar chart comparing request p50 in milliseconds without and with OTel: Python 1469/2969, Node.js 1313/7047, Java 1328/2149, Go 1383/1688, and C# 1641/1875.](./images/otel-cross-language-request-p50.svg)
+
+Bars show `Time_taken` p50 on a shared zero-based scale; lower is better.
+Go's OTel-enabled variant uses embedded OTel. These are aggregate request
+latencies, not independently verified cold-start timings.
+
+| Language | Without OTel request p50 | With OTel request p50 | Increase | Increase vs. without OTel |
+|---|---:|---:|---:|---:|
+| Python | 1,469 ms | 2,969 ms | 1,500 ms | 102.1% |
+| Node.js | 1,313 ms | 7,047 ms | 5,734 ms | 436.7% |
+| Java | 1,328 ms | 2,149 ms | 821 ms | 61.8% |
+| Go (embedded OTel) | 1,383 ms | 1,688 ms | 305 ms | 22.1% |
+| C# | 1,641 ms | 1,875 ms | 234 ms | 14.3% |
+
+**Every measured language has higher total request, URL rewrite and ARR p50
+with OTel enabled.** Python's total request p50 more than doubles, and Node.js
+shows the largest increase. Go and C# show smaller but still measurable
+increases. The architectural concern therefore applies across language stacks:
+each in-process SDK/exporter stack adds dependencies to initialize, version,
+patch and test.
+
+These are associations in the supplied aggregate results, not an attribution
+of all additional latency to dependency loading. The screenshot does not
+include the query, measurement window, runtime/package versions, hosting
+configuration, cold-start classification or failure counts. Counts differ,
+and component p50 values are not additive. Controlled per-language tests are
+needed to isolate loading, instrumentation, export and platform contributions.
+
+**Design implication:** share SDK, batching and export in the customer-installed
+Rust executable, and keep only runtime-specific hooks in opt-in language
+packages. This reduces duplicated SDK/exporter dependency management without
+claiming to eliminate all language-side instrumentation or startup cost.
+The Node.js prototype provides initial evidence for this direction; Rust-wrapper
+performance gains for Python, Java, Go and C# remain to be implemented and
+measured.
 
 ## 3. Proposed solution
 
@@ -90,6 +159,10 @@ The executable doesn't depend on any language. Each language ships its own thin
 wrapper, for example on PyPI, NuGet or Maven, that bundles the same `azfunc-otel`
 build and adds that runtime's hooks. Most of the code lives in the one Rust
 binary, so the language packages stay small.
+
+Section 2.1 motivates this cross-language design, but only Node.js has a
+prototype comparison here. Each additional wrapper needs its own correctness,
+context propagation, telemetry export and cold-start validation.
 
 ## 4. Options considered
 
