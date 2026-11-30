@@ -326,6 +326,23 @@ every 30 minutes.
 | `otel-coldstart-exe-*` | Option A: Rust executable |
 | `otel-coldstart-node-*` | npm Node.js OTel SDK with HTTP, DNS and Undici instrumentation |
 
+### Reading the timing metrics
+
+| Metric | Meaning and interpretation |
+|---|---|
+| `Time_taken` / `TimeTaken` | HTTP request duration recorded by the logging component, in milliseconds. This is the overall request timing reported in these tables, not necessarily the client's complete network-observed latency or isolated function execution time. |
+| `UrlRewriteTime` | A platform timing associated with the URL rewrite/routing stage. URL rewriting maps an incoming URL to its backend route. The supplied data does not define this field's exact start/end boundaries; do not assume it measures only rewrite-rule CPU work or equate it directly with worker initialization. |
+| `ArrTime` | A platform timing associated with Application Request Routing (ARR), the reverse-proxy layer that forwards requests to a backend. Exact boundaries depend on the source log schema; this is not necessarily network-only overhead or function execution time. |
+| `percentile_*_50` (p50) | The median of that metric across the selected requests: approximately half the observations are at or below it. For example, a `Time_taken` p50 of 2,250 ms means a median recorded request duration of 2.250 seconds. It is not the arithmetic mean or a tail-latency measure. |
+| `count_` | Number of records in the aggregate group. It does not by itself establish the number of verified cold starts. |
+
+[Azure Monitor's HTTP log reference](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/appservicehttplogs)
+documents `TimeTaken` as HTTP request time in milliseconds, but does not define
+the supplied `UrlRewriteTime` and `ArrTime` fields. Confirm those fields against
+the originating platform log schema before attributing latency to a particular
+stage. In particular, adding or subtracting separate p50 values does not
+produce a valid request-stage breakdown.
+
 ### 7.1 Initial benchmark results
 
 The following updated aggregate results were supplied on November 30, 2026 for
@@ -359,6 +376,26 @@ the prototype is closer to no-OTel baseline request latency than the npm
 Node.js OTel SDK, while still adding measurable overhead versus the baseline. This
 performance evidence complements the dependency ownership and independent
 versioning benefits; it does not require bundling OTel into the worker or image.
+
+#### Earlier snapshot: proposed-solution visualization
+
+The following is the earlier 36/33/36-request snapshot, supplied again for
+visualization. It is retained separately from the updated 267/297/264-request
+results above; it does not replace them or change the recommendation's figures.
+All timings are milliseconds.
+
+| `Cs_uri_stem` | `count_` | `percentile_Time_taken_50` | `percentile_UrlRewriteTime_50` | `S_sitename` | `percentile_ArrTime_50` |
+|---|---:|---:|---:|---|---:|
+| `/api/hello` | 36 | 2,219 | 2,063 | `otel-coldstart-baseline-86a4` | 156 |
+| `/api/hello` | 33 | 2,250 | 2,016 | `otel-coldstart-exe-86a4` | 172 |
+| `/api/hello` | 36 | 3,219 | 2,891 | `otel-coldstart-node-86a4` | 328 |
+
+![Grouped bar chart of the earlier snapshot, comparing no OTel, customer-installed Rust executable, and Node.js OTel SDK across request p50, URL rewrite p50 and ARR p50.](./images/otel-proposed-solution-p50.svg)
+
+Each bar is an independent p50 on the same zero-based scale, not a stacked
+component of total time. In this snapshot, Rust's request p50 is 30.1% lower
+and URL rewrite p50 is 30.3% lower than Node.js OTel. The updated larger
+snapshot above reports reductions of 24.4% and 21.7%, respectively.
 
 ### 7.2 Interpretation and remaining validation
 
