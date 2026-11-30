@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="550" viewBox="0 0 1000 550" role="img" aria-labelledby="title description">
+  <title id="title">Proposed solution: earlier benchmark snapshot</title>
+  <desc id="description">Independent p50 timings in milliseconds, lower is better. Baseline, customer-installed Rust executable, Node.js OTel SDK: request time 2219, 2250, 3219; URL rewrite time 2063, 2016, 2891; ARR time 156, 172, 328. Counts 36, 33, 36. Earlier snapshot, separate from the updated larger dataset. Not verified paired cold-start measurements.</desc>
+  <rect width="1000" height="550" fill="#ffffff"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#24292f">
+    <text x="24" y="32" font-size="21" font-weight="bold">Proposed solution: baseline vs. Rust vs. Node.js OTel</text>
+    <text x="24" y="56" font-size="14">Earlier snapshot (36 / 33 / 36 requests). Independent p50 timings; lower is better.</text>
+    <rect x="24" y="74" width="16" height="14" fill="#57606a"/>
+    <text x="48" y="86" font-size="14">No OTel</text>
+    <rect x="180" y="74" width="16" height="14" fill="#1a7f37"/>
+    <text x="204" y="86" font-size="14">Customer-installed Rust executable</text>
+    <rect x="510" y="74" width="16" height="14" fill="#bc4c00"/>
+    <text x="534" y="86" font-size="14">Node.js OTel SDK</text>
+    <g stroke="#d0d7de" stroke-width="1">
+      <path d="M240 110V470 M420 110V470 M600 110V470 M780 110V470 M870 110V470"/>
+    </g>
+    <g font-size="15" text-anchor="end">
+      <text x="220" y="163">Request time p50</text>
+      <text x="220" y="293">URL rewrite time p50</text>
+      <text x="220" y="423">ARR time p50</text>
+    </g>
+    <g fill="#57606a">
+      <rect x="240" y="120" width="399.42" height="24" data-ms="2219"/>
+      <rect x="240" y="250" width="371.34" height="24" data-ms="2063"/>
+      <rect x="240" y="380" width="28.08" height="24" data-ms="156"/>
+    </g>
+    <g fill="#1a7f37">
+      <rect x="240" y="150" width="405" height="24" data-ms="2250"/>
+      <rect x="240" y="280" width="362.88" height="24" data-ms="2016"/>
+      <rect x="240" y="410" width="30.96" height="24" data-ms="172"/>
+    </g>
+    <g fill="#bc4c00">
+      <rect x="240" y="180" width="579.42" height="24" data-ms="3219"/>
+      <rect x="240" y="310" width="520.38" height="24" data-ms="2891"/>
+      <rect x="240" y="440" width="59.04" height="24" data-ms="328"/>
+    </g>
+    <g font-size="14">
+      <text x="647.42" y="137">2,219</text>
+      <text x="653" y="167">2,250</text>
+      <text x="827.42" y="197">3,219</text>
+      <text x="619.34" y="267">2,063</text>
+      <text x="610.88" y="297">2,016</text>
+      <text x="768.38" y="327">2,891</text>
+      <text x="276.08" y="397">156</text>
+      <text x="278.96" y="427">172</text>
+      <text x="307.04" y="457">328</text>
+    </g>
+    <g font-size="13" text-anchor="middle">
+      <text x="240" y="491">0</text>
+      <text x="420" y="491">1,000</text>
+      <text x="600" y="491">2,000</text>
+      <text x="780" y="491">3,000</text>
+      <text x="890" y="491">3,500 ms</text>
+    </g>
+    <text x="24" y="520" font-size="12">Separate aggregate percentiles are not additive. Exact platform stage boundaries require the source log schema.</text>
+    <text x="24" y="540" font-size="12">Earlier snapshot supplied November 30, 2026; does not replace the updated 267 / 297 / 264-request results.</text>
+  </g>
+</svg>
