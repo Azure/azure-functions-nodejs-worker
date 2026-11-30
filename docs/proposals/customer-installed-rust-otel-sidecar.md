@@ -253,11 +253,56 @@ every 30 minutes.
 | `otel-coldstart-exe-*` | Option A: Rust executable |
 | `otel-coldstart-node-*` | npm Node.js OTel SDK with HTTP, DNS and Undici instrumentation |
 
-We don't have results yet. Measurement takes priority over the hypothesis. We'll
-decide based on paired cold-start p50 and p95 across enough rounds. Options B and
-C could do better than A on cold start only if the sidecar is pre-started in the
-placeholder. If A's cost over the baseline is close to zero, that advantage
-doesn't matter.
+### 7.1 Initial benchmark results
+
+The following aggregate results were supplied on November 30, 2026 for
+`Cs_uri_stem = /api/hello`. Times are in milliseconds; each timing column is
+the reported 50th percentile (p50).
+
+| Variant | `S_sitename` | `count_` | `Time_taken` p50 | `UrlRewriteTime` p50 | `ArrTime` p50 |
+|---|---|---:|---:|---:|---:|
+| No OTel baseline | `otel-coldstart-baseline-86a4` | 36 | 2,219 | 2,063 | 156 |
+| Customer-installed Rust executable | `otel-coldstart-exe-86a4` | 33 | 2,250 | 2,016 | 172 |
+| npm Node.js OTel SDK | `otel-coldstart-node-86a4` | 36 | 3,219 | 2,891 | 328 |
+
+**The customer-installed Rust executable performs better than the Node.js OTel
+SDK in these measurements:**
+
+- **Total request time:** p50 is 969 ms lower (30.1%), at 2,250 ms versus
+  3,219 ms.
+- **URL rewrite time:** p50 is 875 ms lower (30.3%), at 2,016 ms versus
+  2,891 ms.
+- **ARR time:** p50 is 156 ms lower (47.6%), at 172 ms versus 328 ms.
+- **Near-baseline total request time:** Rust's p50 is only 31 ms (1.4%) above
+  the no-OTel baseline. Its URL rewrite p50 is 47 ms (2.3%) below the baseline.
+
+Percentage reductions compare the difference in reported p50 values against
+the Node.js OTel p50, not the median of per-round percentage reductions.
+The baseline comparisons use the baseline p50 as the denominator.
+
+These initial results support **Option A: customer brings the executable**:
+the prototype approaches no-OTel baseline request latency while improving
+request and URL rewrite latency relative to the npm Node.js OTel SDK. This
+performance evidence complements the dependency ownership and independent
+versioning benefits; it does not require bundling OTel into the worker or image.
+
+### 7.2 Interpretation and remaining validation
+
+The supplied aggregates do not include the query, measurement window,
+per-request worker-first classification, error counts or p95. The sample counts
+also differ between variants. Treat them as initial request-latency evidence
+from the cold-start benchmark, not as verified paired cold-start results or
+proof that the executable alone caused the improvement. The timing columns
+are separate aggregate percentiles and should not be added or subtracted to
+derive a component breakdown.
+
+Confirm the finding with the benchmark's paired, scheduled worker-first query,
+excluding manual and past-due runs, and report p50, p95, failures and successful
+telemetry export across enough rounds. The current benchmark uses console
+export; production OTLP/Collector export also needs validation. Options B and C
+have not been measured. They could reduce startup cost if the sidecar is
+pre-started in the placeholder, but that benefit must be demonstrated rather
+than assumed.
 
 ## 8. Recommendation
 
@@ -268,6 +313,10 @@ Choose **Option A** as the delivery model:
   need cloud-wide deployments.
 - Its maintenance is mostly the OTel team's package plus the Collector team's
   exporter.
+- Initial benchmark results (Section 7.1) show 30.1% lower total request p50 and
+  30.3% lower URL rewrite p50 than the npm Node.js OTel SDK, with total request
+  p50 within 1.4% of the no-OTel baseline. These support the customer-installed
+  model, subject to the validation limits in Section 7.2.
 
 Revisit B or C only if the benchmark shows a material cold-start penalty that
 placeholder pre-start could remove. Even then, a hybrid is better: the platform
