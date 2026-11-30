@@ -255,34 +255,35 @@ every 30 minutes.
 
 ### 7.1 Initial benchmark results
 
-The following aggregate results were supplied on November 30, 2026 for
+The following updated aggregate results were supplied on November 30, 2026 for
 `Cs_uri_stem = /api/hello`. Times are in milliseconds; each timing column is
 the reported 50th percentile (p50).
 
 | Variant | `S_sitename` | `count_` | `Time_taken` p50 | `UrlRewriteTime` p50 | `ArrTime` p50 |
 |---|---|---:|---:|---:|---:|
-| No OTel baseline | `otel-coldstart-baseline-86a4` | 36 | 2,219 | 2,063 | 156 |
-| Customer-installed Rust executable | `otel-coldstart-exe-86a4` | 33 | 2,250 | 2,016 | 172 |
-| npm Node.js OTel SDK | `otel-coldstart-node-86a4` | 36 | 3,219 | 2,891 | 328 |
+| No OTel baseline | `otel-coldstart-baseline-86a4` | 267 | 2,203 | 2,032 | 149 |
+| Customer-installed Rust executable | `otel-coldstart-exe-86a4` | 297 | 2,469 | 2,343 | 156 |
+| npm Node.js OTel SDK | `otel-coldstart-node-86a4` | 264 | 3,265 | 2,992 | 328 |
 
 **The customer-installed Rust executable performs better than the Node.js OTel
 SDK in these measurements:**
 
-- **Total request time:** p50 is 969 ms lower (30.1%), at 2,250 ms versus
-  3,219 ms.
-- **URL rewrite time:** p50 is 875 ms lower (30.3%), at 2,016 ms versus
-  2,891 ms.
-- **ARR time:** p50 is 156 ms lower (47.6%), at 172 ms versus 328 ms.
-- **Near-baseline total request time:** Rust's p50 is only 31 ms (1.4%) above
-  the no-OTel baseline. Its URL rewrite p50 is 47 ms (2.3%) below the baseline.
+- **Total request time:** p50 is 796 ms lower (24.4%), at 2,469 ms versus
+  3,265 ms.
+- **URL rewrite time:** p50 is 649 ms lower (21.7%), at 2,343 ms versus
+  2,992 ms.
+- **ARR time:** p50 is 172 ms lower (52.4%), at 156 ms versus 328 ms.
+- **Remaining overhead versus baseline:** Rust's total request p50 is 266 ms
+  (12.1%) above the no-OTel baseline. Its URL rewrite p50 is 311 ms (15.3%)
+  above the baseline.
 
 Percentage reductions compare the difference in reported p50 values against
 the Node.js OTel p50, not the median of per-round percentage reductions.
 The baseline comparisons use the baseline p50 as the denominator.
 
 These initial results support **Option A: customer brings the executable**:
-the prototype approaches no-OTel baseline request latency while improving
-request and URL rewrite latency relative to the npm Node.js OTel SDK. This
+the prototype is closer to no-OTel baseline request latency than the npm
+Node.js OTel SDK, while still adding measurable overhead versus the baseline. This
 performance evidence complements the dependency ownership and independent
 versioning benefits; it does not require bundling OTel into the worker or image.
 
@@ -313,9 +314,9 @@ Choose **Option A** as the delivery model:
   need cloud-wide deployments.
 - Its maintenance is mostly the OTel team's package plus the Collector team's
   exporter.
-- Initial benchmark results (Section 7.1) show 30.1% lower total request p50 and
-  30.3% lower URL rewrite p50 than the npm Node.js OTel SDK, with total request
-  p50 within 1.4% of the no-OTel baseline. These support the customer-installed
+- Initial benchmark results (Section 7.1) show 24.4% lower total request p50 and
+  21.7% lower URL rewrite p50 than the npm Node.js OTel SDK, with total request
+  p50 12.1% above the no-OTel baseline. These support the customer-installed
   model, subject to the validation limits in Section 7.2.
 
 Revisit B or C only if the benchmark shows a material cold-start penalty that
