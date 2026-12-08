@@ -190,6 +190,53 @@ describe('WorkerInitHandler', () => {
         );
     });
 
+    const skuCases = [
+        { sku: 'FlexConsumption', shouldWarn: false },
+        { sku: 'ElasticPremium', shouldWarn: true },
+        { sku: 'Dynamic', shouldWarn: true },
+        { sku: undefined, shouldWarn: true },
+    ];
+
+    for (const { sku, shouldWarn } of skuCases) {
+        for (const rfpValue of [undefined, '0']) {
+            it(`Long-load warnings for SKU=${sku ?? 'unset'}, rfp=${rfpValue ?? 'unset'}`, async () => {
+                const fileSubpath = await setTestAppMainField('longLoad.js');
+                process.env.AZURE_FUNCTIONS_ENVIRONMENT = 'Production';
+
+                if (sku === undefined) {
+                    delete process.env.WEBSITE_SKU;
+                } else {
+                    process.env.WEBSITE_SKU = sku;
+                }
+
+                if (rfpValue === undefined) {
+                    delete process.env.WEBSITE_RUN_FROM_PACKAGE;
+                } else {
+                    process.env.WEBSITE_RUN_FROM_PACKAGE = rfpValue;
+                }
+
+                const warnings = shouldWarn
+                    ? [
+                          msg.warningLog(/Loading "longLoad\.js" took [0-9]+ms/),
+                          msg.warningLog(
+                              'Set "WEBSITE_RUN_FROM_PACKAGE" to "1" to significantly improve load times. Learn more here: https://aka.ms/AAjon54'
+                          ),
+                      ]
+                    : [];
+
+                stream.addTestMessage(msg.init.request(testAppPath));
+                await stream.assertCalledWith(
+                    msg.init.receivedRequestLog,
+                    msg.loadingEntryPoint(fileSubpath),
+                    ...warnings,
+                    msg.loadedEntryPoint(fileSubpath),
+                    msg.init.nodeVersionLog(),
+                    msg.init.response
+                );
+            });
+        }
+    }
+
     it('runs app start hooks (non-placeholder scenario)', async () => {
         const fileSubpath = await setTestAppMainField('registerAppStartHook.js');
 

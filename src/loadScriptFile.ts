@@ -76,7 +76,7 @@ function warnIfLongLoadTime(filePath: string, start: number): void {
     if (
         timeElapsed > 1000 &&
         (rfpValue === undefined || rfpValue === '0') &&
-        process.env.WEBSITE_SKU?.toLowerCase() !== 'flexconsumption' && // Flex apps already run from a package
+        process.env.WEBSITE_SKU?.toLowerCase() !== 'flexconsumption' && // WEBSITE_RUN_FROM_PACKAGE does not apply to Flex Consumption.
         process.env.AZURE_FUNCTIONS_ENVIRONMENT !== 'Development' // don't show in core tools
     ) {
         worker.log({
