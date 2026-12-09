@@ -7,7 +7,7 @@ jobs:
         - output: nuget
           condition: succeeded()
           packagesToPush: "$(Build.ArtifactStagingDirectory)/dropOutput/*.nupkg"
-          publishVstsFeed: "e6a70c92-4128-439f-8012-382fe78d6396/eb652719-f36a-4e78-8541-e13a3cd655f9"
+          publishVstsFeed: "ae7e3bf3-d41a-4480-9ac0-b6cf9df9ac24/e85c0a6e-40b3-4b4f-b367-230750993eea"
           nuGetFeedType: internal
           allowPackageConflicts: true
     steps:
