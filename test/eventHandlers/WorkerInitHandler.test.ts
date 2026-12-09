@@ -192,6 +192,7 @@ describe('WorkerInitHandler', () => {
 
     const skuCases = [
         { sku: 'FlexConsumption', shouldWarn: false },
+        { sku: 'FlExCoNsUmPtIoN', shouldWarn: false },
         { sku: 'ElasticPremium', shouldWarn: true },
         { sku: 'Dynamic', shouldWarn: true },
         { sku: undefined, shouldWarn: true },
