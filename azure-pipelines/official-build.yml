@@ -72,7 +72,7 @@ extends:
                   packagesToPush: "$(Build.ArtifactStagingDirectory)/dropOutput/*.nupkg"
                   packageParentPath: "$(Build.ArtifactStagingDirectory)/dropOutput"
                   nuGetFeedType: "internal"
-                  publishVstsFeed: "e6a70c92-4128-439f-8012-382fe78d6396/f37f760c-aebd-443e-9714-ce725cd427df" # AzureFunctionsPreRelease feed
+                  publishVstsFeed: "ae7e3bf3-d41a-4480-9ac0-b6cf9df9ac24/e85c0a6e-40b3-4b4f-b367-230750993eea" # azfunc/public/infra feed
                   allowPackageConflicts: true
             steps:
               - template: /azure-pipelines/templates/build.yml@self
